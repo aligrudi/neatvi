@@ -1288,8 +1288,8 @@ static int vc_insertcmd(void)
 			vi_readiseq();
 		if (TK_INT(c)) {
 			char *ln = lbuf_get(xb, xrow);
-			if (xai && ln[lbuf_indents(xb, xrow)] == '\n') {
-				lbuf_edit(xb, "\n", xrow, xrow + 1);
+			if (xai && ln[0] != '\n' && ln[lbuf_indents(xb, xrow)] == '\n') {
+				vi_edit(0, lbuf_indents(xb, xrow), "");
 				xoff = 0;
 			}
 			vi_insert = 0;

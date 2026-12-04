@@ -908,7 +908,8 @@ static int vi_delete(int r1, int o1, int r2, int o2, int lnmode)
 		struct sbuf sb = {0};
 		char *s1 = lbuf_get(xb, r1);
 		char *s2 = lbuf_get(xb, r2);
-		sbuf_mem(&sb, s1, s1 ? uc_chr(s1, o1) - s1 : 0);
+		if (s1)
+			sbuf_mem(&sb, s1, uc_chr(s1, o1) - s1);
 		sbuf_str(&sb, s2 ? uc_chr(s2, o2) : "");
 		lbuf_edit(xb, sbuf_buf(&sb), r1, r2 + 1);
 		sbuf_free(&sb);
@@ -998,8 +999,9 @@ static int vi_change(int r1, int o1, int r2, int o2, int lnmode)
 		sbuf_str(&sb, xai ? vi_ai : "");
 		sbuf_str(&sb, "\n");
 	} else {
-		sbuf_mem(&sb, s1, s1 ? uc_chr(s1, o1) - s1 : 0);
-		sbuf_str(&sb, s2 ? uc_chr(s2, o2) : "");
+		if (s1)
+			sbuf_mem(&sb, s1, uc_chr(s1, o1) - s1);
+		sbuf_str(&sb, s2 ? uc_chr(s2, o2) : "\n");
 	}
 	lbuf_edit(xb, sbuf_buf(&sb), r1, r2 + 1);
 	sbuf_free(&sb);
@@ -1032,7 +1034,8 @@ static int vi_case(int r1, int o1, int r2, int o2, int lnmode, int cmd)
 		struct sbuf sb = {0};
 		char *s1 = lbuf_get(xb, r1);
 		char *s2 = lbuf_get(xb, r2);
-		sbuf_mem(&sb, s1, s1 ? uc_chr(s1, o1) - s1 : 0);
+		if (s1)
+			sbuf_mem(&sb, s1, uc_chr(s1, o1) - s1);
 		sbuf_str(&sb, region);
 		sbuf_str(&sb, s2 ? uc_chr(s2, o2) : "");
 		lbuf_edit(xb, sbuf_buf(&sb), r1, r2 + 1);
@@ -1243,7 +1246,7 @@ static int vc_insertcmd(void)
 		return VC_OK;
 	case TK_CTL('w'):
 		s = lbuf_get(xb, xrow);
-		off = vi_lastword(s, xoff);
+		off = s ? vi_lastword(s, xoff) : 0;
 		off = MAX(off, vi_insoff);
 		if (off < xoff)
 			vi_edit(off, xoff - off, "");
@@ -1254,7 +1257,7 @@ static int vc_insertcmd(void)
 		return VC_OK;
 	case TK_CTL('d'):
 		s = lbuf_get(xb, xrow);
-		if (s[0] == ' ' || s[0] == '\t') {
+		if (s && (s[0] == ' ' || s[0] == '\t')) {
 			vi_edit(0, 1, "");
 			vi_insoff = vi_insoff > 0 ? vi_insoff - 1 : 0;
 		}
@@ -1288,7 +1291,7 @@ static int vc_insertcmd(void)
 			vi_readiseq();
 		if (TK_INT(c)) {
 			char *ln = lbuf_get(xb, xrow);
-			if (xai && ln[0] != '\n' && ln[lbuf_indents(xb, xrow)] == '\n') {
+			if (xai && ln && ln[0] != '\n' && ln[lbuf_indents(xb, xrow)] == '\n') {
 				vi_edit(0, lbuf_indents(xb, xrow), "");
 				xoff = 0;
 			}
